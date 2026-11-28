@@ -1,0 +1,6 @@
+manim
+mujoco
+robot_descriptions
+numpy
+scipy
+matplotlib

@@ -1,0 +1,6 @@
+.orchestrator/
+media/
+__pycache__/
+*.mp4
+*.pyc
+.venv/

@@ -1,0 +1,30 @@
+# Pre-installs Manim + MuJoCo in Copilot's cloud environment so it can render and test
+# its own work before handing back (fewer fix loops = fewer premium requests).
+name: "Copilot Setup Steps"
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/copilot-setup-steps.yml", "requirements.txt"]
+  pull_request:
+    paths: [".github/workflows/copilot-setup-steps.yml", "requirements.txt"]
+
+jobs:
+  # The job MUST be named copilot-setup-steps for Copilot to pick it up.
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: System libraries for Manim and headless MuJoCo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libcairo2-dev libpango1.0-dev pkg-config libosmesa6-dev
+      - name: Python packages
+        run: pip install -r requirements.txt
+      - name: Pre-download robot models
+        run: python -c "from robot_descriptions.loaders.mujoco import load_robot_description as l; l('panda_mj_description')" || true

@@ -1,0 +1,12 @@
+{
+  "notes_dir": "~/Documents/Robotics-Notes",
+  "poll_seconds": 120,
+  "settle_minutes": 3,
+  "max_fix_attempts": 3,
+  "max_copilot_sessions_per_day": 8,
+  "render_timeout_s": 900,
+  "sim_timeout_s": 300,
+  "error_tail_lines": 40,
+  "auto_merge": false,
+  "planner_model": "sonnet"
+}
