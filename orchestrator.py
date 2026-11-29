@@ -167,6 +167,10 @@ def cmd_plan(topic=None):
     r = sh([exe("claude"), "-p", prompt, "--model", CFG["planner_model"],
             "--max-turns", "2", "--output-format", "text"], timeout=600)
     spec = r.stdout.strip()
+    start = re.search(r"^#\s*Lesson\s*\d+", spec, re.M)  # drop any preamble the model wrote before the spec
+    if not start:
+        raise RuntimeError(f"planner did not return a lesson spec:\n{spec[:500]}")
+    spec = spec[start.start():].strip()
     title = re.search(r"#\s*Lesson\s*\d+\s*:\s*(.+)", spec)
     slug = re.sub(r"[^a-z0-9]+", "-", (title.group(1) if title else "lesson").lower()).strip("-")[:40]
     out = QUEUE / f"{next_num:02d}-{slug}.md"

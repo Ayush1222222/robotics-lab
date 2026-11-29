@@ -3,7 +3,7 @@
   "poll_seconds": 120,
   "settle_minutes": 3,
   "max_fix_attempts": 1,
-  "max_copilot_sessions_per_day": 2,
+  "max_copilot_sessions_per_day": 4,
   "render_timeout_s": 3600,
   "sim_timeout_s": 300,
   "error_tail_lines": 40,
