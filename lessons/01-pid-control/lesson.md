@@ -1,5 +1,7 @@
 # PID control: making a robot joint hit its target
 
+**Watch the video:** The narrated animation for this lesson.
+
 ## Hook
 
 Tell a robot joint to move to 90°. Push too gently and gravity leaves it short. Push too hard and it overshoots and wobbles. Feedback lets the joint measure where it is and correct its motion.
