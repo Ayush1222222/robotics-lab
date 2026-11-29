@@ -16,7 +16,7 @@ Commands (run from the repo folder):
   python orchestrator.py run             loop forever (Ctrl+C to stop)
   python orchestrator.py status          show what's going on
 
-Needs: git, GitHub CLI (gh, logged in), Python with manim + mujoco (pip install -r requirements.txt),
+Needs: git, GitHub CLI (gh, logged in), Python with mujoco (pip install -r requirements.txt) and the studychops tool venvs (~/.studychops/venvs: mgx = ManimGX, audio = Chatterbox),
 ffmpeg on PATH. Optional: Claude Code CLI (claude) for `plan`.
 """
 
@@ -132,9 +132,11 @@ coding agent implements, so be precise and concrete):
 **Folder:** lessons/NN-<slug>/
 ## Hook
 <2-3 sentences: real robot problem this solves>
-## Manim video (scene.py)
-<storyboard: 4-8 numbered beats, what appears / transforms on screen, 30-120 s total,
-use the color code BLUE=robot/state YELLOW=target RED=error GREEN=correction; no LaTeX>
+## Narrated video (scene.py + narration.py)
+<storyboard: 8-14 numbered beats, 2.5-3.5 minutes of narration in total. For EACH beat give (a) what
+appears / transforms on screen and (b) the sentence the narrator says, in a warm, conversational tone with
+contractions, symbols spelled out in words. Open with a concrete puzzle, show the naive attempt before the
+fix, state the idea before its name. Colour code BLUE=robot/state YELLOW=target RED=error GREEN=correction>
 ## Simulation exercise (sim.py)
 <what to simulate with MuJoCo (+ robot_descriptions model name if a robot is needed) or NumPy,
 what to plot, what metrics to print, one stretch variation>
@@ -145,7 +147,7 @@ what to plot, what metrics to print, one stretch variation>
 ## Takeaway
 **<short phrase>** -- in robotics: ... / beyond robotics: ...
 ## Done when
-- `manim -ql -a lessons/NN-<slug>/scene.py` renders with no errors
+- `python lib/build_lesson.py lessons/NN-<slug> --no-voice --draft` passes (layout check + render)
 - `python lessons/NN-<slug>/sim.py --headless` exits 0 and prints the metrics
 - takeaway appended to takeaways.md
 
@@ -244,30 +246,25 @@ def copilot_done(pr_num, lesson):
 
 
 def test_pr(pr_num):
-    """Check out the PR locally, render every Manim scene and run each sim headless."""
+    """Check out the PR locally and build each changed lesson with lib/build_lesson.py:
+    sim -> voice (GPU) -> audio check -> layout inspect -> 1080p render -> preview frames."""
     git = exe("git")
     sh([git, "fetch", "origin", f"pull/{pr_num}/head"], cwd=TEST_DIR)
     sh([git, "checkout", "-f", "--detach", "FETCH_HEAD"], cwd=TEST_DIR)
+    sh([git, "clean", "-fdx", "-e", ".orchestrator"], cwd=TEST_DIR, check=False)
     changed = gh("pr", "diff", str(pr_num), "--name-only").stdout.split()
-    scenes = [f for f in changed if f.endswith(".py") and Path(f).name.startswith("scene")]
-    sims = [f for f in changed if Path(f).name == "sim.py"]
-    if not scenes:
-        return False, "No scene*.py file found in the PR. The spec requires lessons/NN-slug/scene.py.", []
-
+    lessons = sorted({"/".join(Path(f).parts[:2]) for f in changed
+                      if f.startswith("lessons/") and not f.startswith("lessons/queue")})
+    if not lessons:
+        return False, "The PR changes no lessons/NN-slug/ folder. The spec requires lessons/NN-slug/.", []
     videos = []
-    shutil.rmtree(WORK / "media", ignore_errors=True)  # never re-deliver an older lesson's videos
-    for f in scenes:
-        r = sh([sys.executable, "-m", "manim", "-ql", "-a", f, "--media_dir",
-                str(WORK / "media")], cwd=TEST_DIR, check=False, timeout=CFG["render_timeout_s"])
-        if r.returncode != 0:
-            return False, f"Manim render of `{f}` failed:\n{tail(r.stdout + r.stderr, CFG['error_tail_lines'])}", []
-        videos += [v for v in (WORK / "media" / "videos" / Path(f).stem).rglob("*.mp4")
-                   if "partial_movie_files" not in v.parts]
-    for f in sims:
-        r = sh([sys.executable, f, "--headless"], cwd=TEST_DIR, check=False,
-               timeout=CFG["sim_timeout_s"])
-        if r.returncode != 0:
-            return False, f"`python {f} --headless` failed:\n{tail(r.stdout + r.stderr, CFG['error_tail_lines'])}", []
+    for d in lessons:
+        r = sh([sys.executable, str(TEST_DIR / "lib" / "build_lesson.py"), d], cwd=TEST_DIR,
+               check=False, timeout=CFG["render_timeout_s"])
+        out = r.stdout + r.stderr
+        if r.returncode != 0 or "RESULT: OK" not in out:
+            return False, f"Local build of `{d}` failed:\n{tail(out, CFG['error_tail_lines'])}", []
+        videos += list((TEST_DIR / d).glob("*.mp4"))
     return True, "", videos
 
 
@@ -277,11 +274,11 @@ def deliver(lesson, videos, changed_dirs):
         src = TEST_DIR / d
         if src.is_dir():
             shutil.copytree(src, dest_root / d, dirs_exist_ok=True,
-                            ignore=shutil.ignore_patterns("__pycache__", "media"))
+                            ignore=shutil.ignore_patterns("__pycache__", "media", "storyboard"))
     vid_dir = dest_root / "videos"
     vid_dir.mkdir(parents=True, exist_ok=True)
     for v in videos:
-        shutil.copy2(v, vid_dir / f"{Path(lesson['spec']).stem}-{v.name}")
+        shutil.copy2(v, vid_dir / v.name)
     tk = TEST_DIR / "takeaways.md"
     if tk.exists():
         shutil.copy2(tk, dest_root / "takeaways.md")

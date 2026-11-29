@@ -1,5 +1,6 @@
-# Pre-installs Manim + MuJoCo in Copilot's cloud environment so it can render and test
-# its own work before handing back (fewer fix loops = fewer premium requests).
+# Pre-installs ManimGX + MuJoCo in Copilot's cloud environment so it can run the layout check
+# and a silent draft render of its own work before handing back (fewer fix loops).
+# No TTS/torch here: the voice is generated on the owner's PC.
 name: "Copilot Setup Steps"
 
 on:
@@ -19,11 +20,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - name: System libraries for Manim and headless MuJoCo
+          python-version: "3.13"   # ManimGX needs 3.13+
+      - name: System libraries (ffmpeg, headless MuJoCo)
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg libcairo2-dev libpango1.0-dev pkg-config libosmesa6-dev
+          sudo apt-get install -y ffmpeg libosmesa6-dev
       - name: Python packages
         run: pip install -r requirements.txt
       - name: Pre-download robot models

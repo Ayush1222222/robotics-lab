@@ -1,4 +1,4 @@
-manim
+manimgx
 mujoco
 robot_descriptions
 numpy
