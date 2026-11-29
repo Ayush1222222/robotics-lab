@@ -176,11 +176,22 @@ def cmd_plan(topic=None):
 def start_next(st):
     if any(l["status"] in ACTIVE for l in st["lessons"].values()):
         return  # one lesson at a time keeps it cheap and debuggable
-    pending = [s for s in sorted(QUEUE.glob("*.md")) if s.name not in st["lessons"]]
-    if not pending:
-        return
     if not budget_ok(st):
-        log("daily Copilot budget reached; waiting until tomorrow")
+        return  # daily Copilot budget used up; resumes tomorrow
+    pending = [s for s in sorted(QUEUE.glob("*.md")) if s.name not in st["lessons"]]
+    if not pending and CFG.get("auto_plan"):
+        today = dt.date.today().isoformat()
+        plans = st.setdefault("plans", {"date": today, "count": 0})
+        if plans["date"] != today:
+            plans.update(date=today, count=0)
+        if plans["count"] < CFG.get("max_plans_per_day", 2):
+            plans["count"] += 1
+            try:
+                cmd_plan()
+            except Exception as e:
+                log(f"auto-plan failed (is Claude Code installed and logged in?): {e}")
+        pending = [s for s in sorted(QUEUE.glob("*.md")) if s.name not in st["lessons"]]
+    if not pending:
         return
     spec = pending[0]
     text = spec.read_text(encoding="utf-8")
@@ -304,6 +315,7 @@ def check_lesson(st, lesson):
         if CFG["auto_merge"]:
             gh("pr", "ready", str(lesson["pr"]), check=False)
             gh("pr", "merge", str(lesson["pr"]), "--squash", "--delete-branch")
+            sh([exe("git"), "pull", "--ff-only"], check=False)  # keep local copy in sync
             lesson["status"] = "done"
             log(f"PR #{lesson['pr']} merged. Lesson ready in {dest}")
         else:
@@ -329,6 +341,26 @@ def check_lesson(st, lesson):
     log(f"sent error back to Copilot on PR #{lesson['pr']} (fix attempt {lesson['attempts']})")
 
 
+def write_status_file(st):
+    """Human-readable STATUS.md in the notes folder, so you never need a terminal."""
+    try:
+        notes = Path(CFG["notes_dir"]).expanduser()
+        notes.mkdir(parents=True, exist_ok=True)
+        icons = {"done": "✅", "awaiting_you": "👀", "needs_human": "⚠️",
+                 "fix_requested": "🔧", "waiting_for_copilot": "⏳", "issue_created": "⏳"}
+        rows = [f"| {icons.get(l['status'], '')} {n} | {l['status']} | #{l['issue']} | "
+                f"{'#' + str(l['pr']) if l['pr'] else '-'} |" for n, l in st["lessons"].items()]
+        b = st["budget"]
+        (notes / "STATUS.md").write_text(
+            f"# Robotics lab status\n\nUpdated {dt.datetime.now():%Y-%m-%d %H:%M}  ·  "
+            f"Copilot sessions today: {b['copilot_sessions']}/{CFG['max_copilot_sessions_per_day']}\n\n"
+            "| Lesson | Status | Issue | PR |\n|---|---|---|---|\n" + "\n".join(rows) +
+            "\n\n✅ done (watch it in videos/) · ⚠️ needs you (open the PR) · ⏳/🔧 in progress\n",
+            encoding="utf-8")
+    except Exception as e:
+        log(f"could not write STATUS.md: {e}")
+
+
 def tick():
     st = load_state()
     try:
@@ -338,6 +370,7 @@ def tick():
         start_next(st)
     finally:
         save_state(st)
+        write_status_file(st)
 
 
 def cmd_run():
