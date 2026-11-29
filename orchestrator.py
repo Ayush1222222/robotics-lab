@@ -133,7 +133,7 @@ coding agent implements, so be precise and concrete):
 ## Hook
 <2-3 sentences: real robot problem this solves>
 ## Narrated video (scene.py + narration.py)
-<storyboard: 8-14 numbered beats, 2.5-3.5 minutes of narration in total. For EACH beat give (a) what
+<storyboard: 25-40 numbered beats, 8-12 minutes of narration in total (1,500-2,200 spoken words), inspired by 3Blue1Brown-style discovery: cold-open puzzle, the viewer invents the idea, at least 3 examples, 2 edge cases, mid and final recap. For EACH beat give (a) what
 appears / transforms on screen and (b) the sentence the narrator says, in a warm, conversational tone with
 contractions, symbols spelled out in words. Open with a concrete puzzle, show the naive attempt before the
 fix, state the idea before its name. Colour code BLUE=robot/state YELLOW=target RED=error GREEN=correction>
@@ -263,7 +263,7 @@ def test_pr(pr_num):
         return False, "The PR changes no lessons/NN-slug/ folder. The spec requires lessons/NN-slug/.", []
     videos = []
     for d in lessons:
-        r = sh([sys.executable, str(TEST_DIR / "lib" / "build_lesson.py"), d], cwd=TEST_DIR,
+        r = sh([sys.executable, str(ROOT / "lib" / "build_lesson.py"), d], cwd=TEST_DIR,
                check=False, timeout=CFG["render_timeout_s"])
         out = r.stdout + r.stderr
         if r.returncode != 0 or "RESULT: OK" not in out:

@@ -29,7 +29,17 @@ def lines():
 - **`say` must sound human**: full sentences, contractions, connectives ("But here's the thing...", "So..."), varied phrasing in repeated steps. Never telegraph style ("79. Over the limit. Skip."): viewers call that robotic.
 - Spell out symbols in `say` ("less than or equal to", "theta", "big O of n log n"). `cap` is the short on-screen version and may use symbols.
 - **Every number comes from code**: import it from `sim.py`/a helper and compute it. Never hard-code results.
-- 2.5-3.5 minutes of speech in total (about 3 words per second). Open with a concrete problem, show the naive attempt before the fix, state the idea before naming the technique, end on the takeaway phrase.
+- **Length: 8-12 minutes of speech** (about 3 words per second, so 1,500-2,200 spoken words in `say`). The build FAILS below 7 minutes or above 15. Never pad: the length must come from depth.
+- Open with a concrete problem, show the naive attempt before the fix, state the idea before naming the technique, end on the takeaway phrase.
+
+### Depth: how to fill 8-12 minutes (inspiration: 3Blue1Brown, Brian Douglas's control lectures, Welch Labs)
+- **Cold open (20-40 s)**: a striking real-world failure or puzzle, then "pause and think" before any answer.
+- **Discovery, not announcement**: let the viewer *invent* the idea. Try the obvious thing, watch it break, ask why, and only then reveal the fix. Name the technique after the idea.
+- **Visual first**: every claim gets an animation driven by real computed values; show the same scene with different parameters ("what if we double it?").
+- **At least 3 distinct examples or scenarios** (e.g. a real robot, an everyday analogy, a failure case), and **at least 2 "what goes wrong" edge cases**.
+- **Build the maths slowly**: one symbol at a time, each tied to something visible. Minimum maths only, but explain it fully.
+- **A mid-video recap** and a **final recap**, plus one "common mistake" section and a closing question for the viewer.
+- Each beat is 20-45 s of speech; use 25-45 beats. Vary the pacing: short punchy lines after a long explanation.
 
 ## scene.py (ManimGX, `import manimgx as m`; same API as Manim Community Edition)
 ```python
@@ -62,4 +72,4 @@ Sections: Hook, The idea in plain words, Minimum math (plain text, explained lin
 python lessons/NN-slug/sim.py --headless
 python lib/build_lesson.py lessons/NN-slug --no-voice --draft
 ```
-The second command checks the scene runs and passes the layout inspection (silent, 720p). If a reviewer comment contains an error log, fix the root cause and run both commands again.
+The second command checks the narration length (7-15 min), that the scene runs and passes the layout inspection (silent, 720p). If a reviewer comment contains an error log, fix the root cause and run both commands again.

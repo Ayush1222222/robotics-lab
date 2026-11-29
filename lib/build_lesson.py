@@ -3,6 +3,7 @@
   python lib/build_lesson.py lessons/NN-slug [--draft] [--no-voice] [--allow-layout]
 
 Steps, stopping at the first failure (the message is what the orchestrator sends back to Copilot):
+  0. length   narration must be 7-15 minutes of speech (about 2.9 words/s)
   1. sim      python sim.py --headless
   2. voice    Chatterbox TTS in the audio venv (cached per line)
   3. audio    Whisper round-trip; regenerates truncated clips (3 tries)
@@ -27,6 +28,7 @@ VENVS = Path.home() / ".studychops" / "venvs"
 MGX_PY = VENVS / "mgx" / "Scripts" / "python.exe"
 AUDIO_PY = VENVS / "audio" / "Scripts" / "python.exe"
 SCENE_CLASS = "Video"
+MIN_MINUTES, MAX_MINUTES = 7, 15
 
 
 def run(cmd, cwd, timeout=None):
@@ -72,6 +74,22 @@ def main():
     for py in (MGX_PY, AUDIO_PY):
         if not py.exists():
             fail("setup", f"{py} not found. Create the tool venvs (see README, 'Narration setup').")
+
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("lesson_narration", lesson / "narration.py")
+    try:
+        mod = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, str(lesson))
+        spec.loader.exec_module(mod)
+        words = sum(len(l["say"].split()) for l in mod.lines())
+    except Exception as e:
+        fail("narration", f"narration.py could not be loaded: {e}")
+    minutes = words / 2.9 / 60
+    print(f"[length] {words} spoken words = about {minutes:.1f} min")
+    if not (MIN_MINUTES <= minutes <= MAX_MINUTES):
+        fail("length", f"Narration is {words} words, about {minutes:.1f} minutes. The target is 8-12 minutes "
+                       f"(1,500-2,200 words of `say`); the build accepts {MIN_MINUTES}-{MAX_MINUTES}. "
+                       f"{'Add depth, not filler: more worked examples, what-if variations, edge cases, a mid-video recap.' if minutes < MIN_MINUTES else 'Tighten it: cut repetition.'}")
 
     sim = lesson / "sim.py"
     if sim.exists():

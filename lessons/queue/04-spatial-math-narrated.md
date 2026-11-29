@@ -6,8 +6,18 @@ This lesson exists as a silent video whose text overlapped on screen ("Same poin
 ## Hook
 A camera sees a cup 30 cm ahead of it. The camera is on a robot's wrist, the wrist is on an arm, the arm is on a table. To grasp the cup, the robot must express that one point in the base frame.
 
-## Narrated video (scene.py + narration.py), about 3 minutes
-Beats (on screen / what the narrator says; rewrite the wording naturally, keep the meaning and order). Use `Text` or `MathTex` (Typst). One idea on screen at a time; the title and any subtitle must never overlap; lay out labels so they never sit on top of axes or arrows.
+## Narrated video (scene.py + narration.py), 8 to 12 minutes (about 1,700 spoken words)
+**This is a long-form explainer in the spirit of 3Blue1Brown, not a short clip.** The ten beats below are the skeleton; expand them to 25-40 beats of 20-45 s each. The build fails under 7 minutes. Grow it with depth, never filler. Required additions, placed where they fit best:
+- **Cold open**: a 30 s real failure (a robot that confidently grabs air because two frames were mixed up), then the puzzle.
+- **Build the rotation matrix by discovery**: rotate the unit vectors by 30 degrees, read off where x-hat and y-hat land, and show those two columns *are* the matrix. Then why its inverse is its transpose (rows and columns swap roles; show R times R-transpose giving the identity on screen).
+- **A fully worked numeric chain**: world to base to wrist to camera, one multiplication at a time, with every intermediate matrix and point computed from sim.py and shown on screen.
+- **Homogeneous coordinates**: why a 4x4 matrix lets rotate and translate become one multiply; build it by showing why a plain 3x3 can't shift the origin.
+- **Naming convention**: `T_a_b` maps coordinates in b to a; show that chains read like dominoes (`T_a_b @ T_b_c = T_a_c`).
+- **Game: spot the frame mix-up**: three short wrong robot scenes; viewer finds the bug, then the fix.
+- **Edge cases**: order of rotations (already beats 6-8), gimbal lock (beat 9). Add a 2D "inverse a transform" example.
+- **Mid-video recap** after the chain, **final recap**, a "common mistakes" section, and a closing question for the viewer.
+
+Skeleton beats (on screen / what the narrator says; rewrite the wording naturally, keep the meaning and order; insert the additions above). Use `Text` or `MathTex` (Typst). One idea on screen at a time; the title and any subtitle must never overlap; lay out labels so they never sit on top of axes or arrows.
 1. **hook** (`prompt` 1) / a table, a robot arm sketch, a wrist camera, a YELLOW cup dot. Say: "A camera on a robot's wrist sees a cup, thirty centimeters in front of it. The robot has to grab it, but the arm only knows where things are relative to the table. Pause the video: how would you turn the camera's answer into the table's answer?"
 2. **frames** / world frame (WHITE axes) and body frame (BLUE axes), same YELLOW point; show its two coordinate pairs computed from sim.py. Say: "The point is the same point. What changes is the frame we measure it from. A frame is just an origin and three perpendicular directions attached to something."
 3. **rotate** / rotate the BLUE frame 30 degrees; the dot stays still, its BLUE coordinates change. Say: "Rotate the frame, and the point doesn't move at all. Only its numbers change."
@@ -31,4 +41,4 @@ Unchanged, except add a short "Watch the video" line at the top.
 ## Done when
 - `python lessons/02-spatial-math-transforms/sim.py --headless` exits 0
 - `python lib/build_lesson.py lessons/02-spatial-math-transforms --no-voice --draft` passes (layout check + render)
-- `narration.py` has 2.5-3.5 minutes of speech and every number in it is computed from code
+- `narration.py` has 8-12 minutes of speech (1,500-2,200 words) and every number in it is computed from code
