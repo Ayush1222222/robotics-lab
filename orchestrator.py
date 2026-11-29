@@ -255,12 +255,14 @@ def test_pr(pr_num):
         return False, "No scene*.py file found in the PR. The spec requires lessons/NN-slug/scene.py.", []
 
     videos = []
+    shutil.rmtree(WORK / "media", ignore_errors=True)  # never re-deliver an older lesson's videos
     for f in scenes:
         r = sh([sys.executable, "-m", "manim", "-ql", "-a", f, "--media_dir",
                 str(WORK / "media")], cwd=TEST_DIR, check=False, timeout=CFG["render_timeout_s"])
         if r.returncode != 0:
             return False, f"Manim render of `{f}` failed:\n{tail(r.stdout + r.stderr, CFG['error_tail_lines'])}", []
-        videos += list((WORK / "media" / "videos" / Path(f).stem).rglob("*.mp4"))
+        videos += [v for v in (WORK / "media" / "videos" / Path(f).stem).rglob("*.mp4")
+                   if "partial_movie_files" not in v.parts]
     for f in sims:
         r = sh([sys.executable, f, "--headless"], cwd=TEST_DIR, check=False,
                timeout=CFG["sim_timeout_s"])
