@@ -69,7 +69,7 @@ class Video(NarratedScene):
                 f"error: {np.rad2deg(target_angle - angle_at(phase.get_value())):.1f}°",
                 color=m.RED,
                 font_size=22,
-            ).move_to(pivot + np.array([1.0, 0.65, 0]))
+            ).move_to([-4.0, 1.45, 0])
         )
         correction = m.always_redraw(
             lambda: m.Arrow(
@@ -99,10 +99,7 @@ class Video(NarratedScene):
             color=m.YELLOW,
             stroke_width=4,
         )
-        target_label = m.Text("target", color=m.YELLOW, font_size=21).move_to(
-            pivot + np.array([0.6, 1.3, 0])
-        )
-        joint = m.VGroup(target, target_label, pivot_dot, arm, error_arc, error_readout)
+        joint = m.VGroup(target, pivot_dot, arm, error_arc, error_readout)
 
         graph_left, graph_bottom = 0.25, -1.45
         graph_width, graph_height = 5.65, 2.45
@@ -203,7 +200,7 @@ class Video(NarratedScene):
         section_label = m.always_redraw(
             lambda: m.Text(active["label"], color=m.YELLOW, font_size=22)
             .scale(min(1, 5.8 / max(m.Text(active["label"], font_size=22).width, 0.1)))
-            .move_to([2.7, 2.55, 0])
+            .move_to([-4.0, 2.1, 0])
         )
 
         def select(response, label):
@@ -236,11 +233,11 @@ class Video(NarratedScene):
 
         self.play(
             m.Create(target),
-            m.FadeIn(target_label, pivot_dot),
+            m.FadeIn(pivot_dot),
             m.Create(arm),
             run_time=1.5,
         )
-        select(sweep[100.0], "Cold open: high gain")
+        select(sweep[150.0], "Cold open: high gain")
         self.line(
             "p1",
             m.FadeIn(error_arc, error_readout, section_label),
@@ -285,12 +282,17 @@ class Video(NarratedScene):
                 sweep[gain],
                 f"Measured response at Kp = {gain:g}",
             )
-        play_response("p13", sweep[30.0], "Gain is a response strength, not a universal setting")
+        play_response(
+            "p13",
+            sweep[150.0],
+            "Computed high-gain instability",
+        )
 
         play_response(
             "p14",
             sweep[3.0],
             "Cruise control: speed error becomes throttle",
+            m.FadeOut(sweep_traces, sweep_legend),
         )
         hill = m.Line(
             [-1.4, 1.0, 0],
@@ -428,7 +430,7 @@ class Video(NarratedScene):
             "p27",
             (wound_times, wound_angles),
             "Integral windup: requested torque is saturated",
-            m.FadeOut(area, equation),
+            m.FadeOut(area, equation, graph, sweep_traces, sweep_legend, live_trace, graph_dot),
             m.FadeIn(wound_label),
         )
         play_response(
@@ -494,6 +496,7 @@ class Video(NarratedScene):
         self.line(
             "p31",
             m.FadeIn(mistake_labels),
+            m.FadeOut(tuning_steps),
             phase.animate.set_value(sim.DURATION),
         )
 
@@ -514,13 +517,22 @@ class Video(NarratedScene):
         ).arrange(m.DOWN, aligned_edge=m.LEFT, buff=0.22).move_to([2.7, 1.0, 0])
         self.line(
             "p32",
-            m.FadeOut(mistake_labels, graph, sweep_traces, sweep_legend),
+            m.FadeOut(mistake_labels, graph, sweep_traces, sweep_legend, live_trace, graph_dot),
             m.FadeIn(metric_table),
             phase.animate.set_value(sim.DURATION),
         )
         self.line("p33", phase.animate.set_value(sim.DURATION * 0.4))
         self.line(
             "p34",
-            m.FadeOut(metric_table, joint, correction, brake, live_trace, graph_dot, section_label),
+            m.FadeOut(
+                metric_table,
+                joint,
+                fixed_push,
+                correction,
+                brake,
+                live_trace,
+                graph_dot,
+                section_label,
+            ),
             m.Write(m.Text("Close the loop.", color=m.YELLOW, font_size=36)),
         )

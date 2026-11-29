@@ -25,7 +25,7 @@ def _metric_sentence(name, metrics):
 
 def gain_sweep():
     reference = sim.GAIN_SETS["P"][0]
-    requested_gains = np.array([1.0, 3.0, 10.0, 30.0, 100.0])
+    requested_gains = np.array([1.0, 3.0, 10.0, 30.0, 150.0])
     return {
         float(reference * gain / reference): sim.simulate((float(gain), 0.0, 0.0))
         for gain in requested_gains
@@ -194,10 +194,10 @@ def lines():
             "op": "gain_extreme",
             "prompt": 0,
             "say": (
-                f"The highest displayed gain is {gain_labels[3]}. {gain_details[3]} It rings "
-                "strongly, but this undelayed model does not prove every high gain is unstable. "
-                "Real robots add sensor delay, flexible links, and torque limits; those can "
-                "turn ringing into instability. We should distinguish what the model shows."
+                f"At the upper end of the requested sweep, gain {gain_labels[3]} rings strongly. "
+                f"{gain_details[3]} This undelayed model has not yet shown instability. Real "
+                "robots add sensor delay, flexible links, and torque limits; those can turn "
+                "ringing into instability. We should distinguish what the model actually shows."
             ),
             "cap": f"P gain {gain_labels[3]}: strong ringing; real delays matter",
         },
@@ -206,11 +206,11 @@ def lines():
             "op": "gain_read",
             "prompt": 0,
             "say": (
-                "The sweep shows that proportional gain sets how strongly the controller "
-                "reacts to position error. Too little is slow; more gain can reduce sluggishness, "
-                "but momentum makes overshoot more likely. This trajectory is evidence for this "
-                "model, not a promise for every robot. Mass, damping, timing, and torque limits "
-                "all change the useful range."
+                f"To see a genuinely unstable numerical response, extend the sweep beyond those "
+                f"four settings. {gain_details[-1]} At this extreme, the simulated motion grows "
+                "rather than settling. Do not copy that gain; it is a boundary demonstration. "
+                "The exact threshold depends on the discrete model, and real delay or flexibility "
+                "can make trouble begin much earlier."
             ),
             "cap": "Gain is a response strength, not a universal setting",
         },
